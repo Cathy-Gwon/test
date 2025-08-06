@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로마 4박5일 여행 플래너</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #e74c3c, #f39c12);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.2em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .panel h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            background: rgba(103, 126, 234, 0.1);
+            color: #667eea;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(103, 126, 234, 0.3);
+        }
+
+        .tab:hover:not(.active) {
+            background: rgba(103, 126, 234, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .day-content {
+            display: none;
+        }
+
+        .day-content.active {
+            display: block;
+        }
+
+        .itinerary-item {
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #e74c3c;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .itinerary-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .itinerary-item h4 {
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .itinerary-item .time {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .itinerary-item .description {
+            color: #7f8c8d;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .itinerary-item .cost {
+            color: #27ae60;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        #map {
+            height: 500px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .budget-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .budget-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .budget-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(103, 126, 234, 0.3);
+        }
+
+        .budget-card h3 {
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .budget-card .amount {
+            font-size: 2em;
+            font-weight: 700;
+        }
+
+        .expense-tracker {
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .expense-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .expense-input input, .expense-input select {
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.8);
+            outline: none;
+            font-size: 14px;
+        }
+
+        .expense-input input {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .add-expense-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .add-expense-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(39, 174, 96, 0.3);
+        }
+
+        .expense-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            margin-bottom: 5px;
+        }
+
+        .route-info {
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .route-info h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .route-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .custom-marker {
+            background: #e74c3c;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .budget-overview {
+                grid-template-columns: 1fr;
+            }
+            
+            .expense-input {
+                flex-direction: column;
+            }
+            
+            .tabs {
+                justify-content: center;
+            }
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1>🏛️ 로마 4박5일 여행 플래너</h1>
+            <p>완벽한 로마 여행을 위한 일정, 지도, 예산 관리</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 일정 패널 -->
+            <div class="panel">
+                <h2>📅 여행 일정</h2>
+                <div class="tabs">
+                    <button class="tab active" data-day="1">1일차</button>
+                    <button class="tab" data-day="2">2일차</button>
+                    <button class="tab" data-day="3">3일차</button>
+                    <button class="tab" data-day="4">4일차</button>
+                    <button class="tab" data-day="5">5일차</button>
+                </div>
+
+                <div class="day-content active" id="day-1">
+                    <div class="itinerary-item" data-location="[41.9028, 12.4964]" data-name="콜로세움">
+                        <div class="time">09:00 - 11:30</div>
+                        <h4>🏟️ 콜로세움 (Colosseum)</h4>
+                        <div class="description">고대 로마의 대표적인 원형 경기장. 검투사들의 치열한 경기가 펼쳐졌던 역사적 장소</div>
+                        <div class="cost">입장료: €16</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8986, 12.4768]" data-name="로마 포럼">
+                        <div class="time">12:00 - 14:00</div>
+                        <h4>🏛️ 로마 포럼 (Roman Forum)</h4>
+                        <div class="description">고대 로마 제국의 정치·경제·종교 중심지였던 유적지</div>
+                        <div class="cost">콜로세움 티켓 포함</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8932, 12.4823]" data-name="팔라티노 언덕">
+                        <div class="time">14:30 - 16:30</div>
+                        <h4>🌳 팔라티노 언덕 (Palatine Hill)</h4>
+                        <div class="description">로마 건국 신화의 무대이자 황제들의 궁전이 있던 곳</div>
+                        <div class="cost">콜로세움 티켓 포함</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8956, 12.4823]" data-name="캄피돌리오 광장">
+                        <div class="time">17:00 - 18:00</div>
+                        <h4>🏛️ 캄피돌리오 광장</h4>
+                        <div class="description">미켈란젤로가 설계한 아름다운 광장과 시청사</div>
+                        <div class="cost">무료</div>
+                    </div>
+                </div>
+
+                <div class="day-content" id="day-2">
+                    <div class="itinerary-item" data-location="[41.9029, 12.4534]" data-name="바티칸 박물관">
+                        <div class="time">08:00 - 12:00</div>
+                        <h4>🎨 바티칸 박물관 (Vatican Museums)</h4>
+                        <div class="description">세계 최고의 예술품 컬렉션과 미켈란젤로의 시스티나 성당</div>
+                        <div class="cost">입장료: €20</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.9022, 12.4539]" data-name="성 베드로 대성당">
+                        <div class="time">13:00 - 15:00</div>
+                        <h4>⛪ 성 베드로 대성당 (St. Peter's Basilica)</h4>
+                        <div class="description">가톨릭의 총본산이자 세계에서 가장 큰 성당</div>
+                        <div class="cost">무료 (돔: €10)</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.9009, 12.4583]" data-name="산탄젤로 성">
+                        <div class="time">15:30 - 17:00</div>
+                        <h4>🏰 산탄젤로 성 (Castel Sant'Angelo)</h4>
+                        <div class="description">원래 하드리아누스 황제의 무덤으로 지어진 요새</div>
+                        <div class="cost">입장료: €15</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.9011, 12.4661]" data-name="나보나 광장">
+                        <div class="time">18:00 - 19:30</div>
+                        <h4>⛲ 나보나 광장 (Piazza Navona)</h4>
+                        <div class="description">베르니니의 분수와 거리 예술가들로 유명한 광장</div>
+                        <div class="cost">무료</div>
+                    </div>
+                </div>
+
+                <div class="day-content" id="day-3">
+                    <div class="itinerary-item" data-location="[41.8986, 12.4730]" data-name="트레비 분수">
+                        <div class="time">09:00 - 10:00</div>
+                        <h4>⛲ 트레비 분수 (Trevi Fountain)</h4>
+                        <div class="description">로마에서 가장 유명한 분수. 동전을 던지면 로마에 다시 온다는 전설</div>
+                        <div class="cost">무료</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8986, 12.4768]" data-name="스페인 광장">
+                        <div class="time">10:30 - 12:00</div>
+                        <h4>🪜 스페인 광장 (Spanish Steps)</h4>
+                        <div class="description">135개의 계단으로 이루어진 로마의 대표적인 관광지</div>
+                        <div class="cost">무료</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8986, 12.4730]" data-name="판테온">
+                        <div class="time">14:00 - 15:30</div>
+                        <h4>🏛️ 판테온 (Pantheon)</h4>
+                        <div class="description">고대 로마 건축의 걸작품, 모든 신을 모신 신전</div>
+                        <div class="cost">무료</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8955, 12.4823]" data-name="캄포 데 피오리">
+                        <div class="time">16:00 - 18:00</div>
+                        <h4>🌺 캄포 데 피오리 (Campo de' Fiori)</h4>
+                        <div class="description">낮에는 재래시장, 밤에는 활기찬 술집가로 변하는 광장</div>
+                        <div class="cost">무료</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8947, 12.4814]" data-name="트라스테베레">
+                        <div class="time">19:00 - 21:00</div>
+                        <h4>🍝 트라스테베레 (Trastevere)</h4>
+                        <div class="description">로마의 전통적인 동네에서 정통 이탈리아 요리 체험</div>
+                        <div class="cost">저녁 식사: €25-35</div>
+                    </div>
+                </div>
+
+                <div class="day-content" id="day-4">
+                    <div class="itinerary-item" data-location="[41.8896, 12.4923]" data-name="카라칼라 욕장">
+                        <div class="time">09:00 - 11:00</div>
+                        <h4>🛁 카라칼라 욕장 (Baths of Caracalla)</h4>
+                        <div class="description">고대 로마 시대의 거대한 공중목욕탕 유적</div>
+                        <div class="cost">입장료: €8</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8874, 12.4772]" data-name="아벤티노 언덕">
+                        <div class="time">11:30 - 13:00</div>
+                        <h4>🌹 아벤티노 언덕 (Aventine Hill)</h4>
+                        <div class="description">장미정원과 몰타 기사단 저택의 열쇠구멍에서 보는 성 베드로 대성당</div>
+                        <div class="cost">무료</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8919, 12.4455]" data-name="EUR 지구">
+                        <div class="time">14:00 - 16:30</div>
+                        <h4>🏢 EUR 지구 (EUR District)</h4>
+                        <div class="description">무솔리니 시대의 모던한 건축물들과 문명박물관</div>
+                        <div class="cost">박물관 입장료: €12</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.9028, 12.4964]" data-name="콜로세움 야경">
+                        <div class="time">19:00 - 20:30</div>
+                        <h4>🌙 콜로세움 야경 감상</h4>
+                        <div class="description">조명이 켜진 콜로세움의 아름다운 야경 감상</div>
+                        <div class="cost">무료</div>
+                    </div>
+                </div>
+
+                <div class="day-content" id="day-5">
+                    <div class="itinerary-item" data-location="[41.9063, 12.4588]" data-name="보르게제 공원">
+                        <div class="time">09:00 - 11:00</div>
+                        <h4>🌳 보르게제 공원 (Villa Borghese)</h4>
+                        <div class="description">로마 시내 최대의 공원에서 여유로운 산책</div>
+                        <div class="cost">무료</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.9142, 12.4589]" data-name="보르게제 미술관">
+                        <div class="time">11:30 - 13:30</div>
+                        <h4>🎨 보르게제 미술관 (Borghese Gallery)</h4>
+                        <div class="description">베르니니와 카라바조의 걸작품을 소장한 미술관</div>
+                        <div class="cost">입장료: €15</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.9028, 12.4538]" data-name="쇼핑 및 기념품">
+                        <div class="time">15:00 - 17:00</div>
+                        <h4>🛍️ 비아 델 코르소 쇼핑</h4>
+                        <div class="description">로마의 메인 쇼핑 거리에서 기념품과 쇼핑</div>
+                        <div class="cost">개인 예산에 따라</div>
+                    </div>
+                    <div class="itinerary-item" data-location="[41.8986, 12.4730]" data-name="마지막 저녁">
+                        <div class="time">18:00 - 20:00</div>
+                        <h4>🍷 로마에서의 마지막 저녁</h4>
+                        <div class="description">판테온 근처 전통 레스토랑에서 작별 만찬</div>
+                        <div class="cost">저녁 식사: €40-50</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 지도 패널 -->
+            <div class="panel">
+                <h2>🗺️ 여행 동선</h2>
+                <div id="map"></div>
+                <div class="route-info">
+                    <h4>📍 현재 선택된 장소</h4>
+                    <div class="route-details">
+                        <span id="selected-location">장소를 선택해주세요</span>
+                        <span id="location-cost">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 예산 관리 섹션 -->
+        <div class="budget-section">
+            <h2>💰 예산 관리</h2>
+            <div class="budget-overview">
+                <div class="budget-card">
+                    <h3>총 예산</h3>
+                    <div class="amount">€<span id="total-budget">800</span></div>
+                </div>
+                <div class="budget-card">
+                    <h3>사용 금액</h3>
+                    <div class="amount">€<span id="spent-amount">0</span></div>
+                </div>
+                <div class="budget-card">
+                    <h3>남은 예산</h3>
+                    <div class="amount">€<span id="remaining-budget">800</span></div>
+                </div>
+                <div class="budget-card">
+                    <h3>일 평균</h3>
+                    <div class="amount">€<span id="daily-average">160</span></div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="budget-progress"></div>
+            </div>
+
+            <div class="expense-tracker">
+                <h3>💳 지출 추가</h3>
+                <div class="expense-input">
+                    <input type="text" id="expense-name" placeholder="지출 내용">
+                    <input type="number" id="expense-amount" placeholder="금액 (€)">
+                    <select id="expense-category">
+                        <option value="food">식사</option>
+                        <option value="transport">교통</option>
+                        <option value="attraction">관광</option>
+                        <option value="shopping">쇼핑</option>
+                        <option value="accommodation">숙박</option>
+                        <option value="etc">기타</option>
+                    </select>
+                    <button class="add-expense-btn" onclick="addExpense()">추가</button>
+                </div>
+                <div class="expense-list" id="expense-list">
+                    <!-- 지출 목록이 여기에 추가됩니다 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        // 전역 변수
+        let map;
+        let markers = [];
+        let expenses = [];
+        let totalBudget = 800;
+
+        // 로마 관광지 데이터
+        const attractions = {
+            1: [
+                { name: "콜로세움", coords: [41.9028, 12.4964], cost: 16 },
+                { name: "로마 포럼", coords: [41.8986, 12.4768], cost: 0 },
+                { name: "팔라티노 언덕", coords: [41.8932, 12.4823], cost: 0 },
+                { name: "캄피돌리오 광장", coords: [41.8956, 12.4823], cost: 0 }
+            ],
+            2: [
+                { name: "바티칸 박물관", coords: [41.9029, 12.4534], cost: 20 },
+                { name: "성 베드로 대성당", coords: [41.9022, 12.4539], cost: 0 },
+                { name: "산탄젤로 성", coords: [41.9009, 12.4583], cost: 15 },
+                { name: "나보나 광장", coords: [41.9011, 12.4661], cost: 0 }
+            ],
+            3: [
+                { name: "트레비 분수", coords: [41.8986, 12.4730], cost: 0 },
+                { name: "스페인 광장", coords: [41.8986, 12.4768], cost: 0 },
+                { name: "판테온", coords: [41.8986, 12.4730], cost: 0 },
+                { name: "캄포 데 피오리", coords: [41.8955, 12.4823], cost: 0 },
+                { name: "트라스테베레", coords: [41.8947, 12.4814], cost: 30 }
+            ],
+            4: [
+                { name: "카라칼라 욕장", coords: [41.8896, 12.4923], cost: 8 },
+                { name: "아벤티노 언덕", coords: [41.8874, 12.4772], cost: 0 },
+                { name: "EUR 지구", coords: [41.8919, 12.4455], cost: 12 },
+                { name: "콜로세움 야경", coords: [41.9028, 12.4964], cost: 0 }
+            ],
+            5: [
+                { name: "보르게제 공원", coords: [41.9063, 12.4588], cost: 0 },
+                { name: "보르게제 미술관", coords: [41.9142, 12.4589], cost: 15 },
+                { name: "비아 델 코르소", coords: [41.9028, 12.4538], cost: 0 },
+                { name: "마지막 저녁", coords: [41.8986, 12.4730], cost: 45 }
+            ]
+        };
+
+        // 지도 초기화
+        function initMap() {
+            // 로마 중심으로 지도 생성
+            map = L.map('map').setView([41.9028, 12.4964], 12);
+            
+            // OpenStreetMap 타일 레이어 추가
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(map);
+            
+            // 기본 마커들 표시
+            showDayMarkers(1);
+        }
+
+        // 특정 일차의 마커들을 지도에 표시
+        function showDayMarkers(day) {
+            // 기존 마커들 제거
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            
+            // 해당 일차의 관광지들을 지도에 표시
+            if (attractions[day]) {
+                attractions[day].forEach((attraction, index) => {
+                    const marker = L.marker(attraction.coords)
+                        .addTo(map)
+                        .bindPopup(`
+                            <div style="text-align: center; padding: 10px;">
+                                <h4 style="margin-bottom: 8px; color: #2c3e50;">${attraction.name}</h4>
+                                <p style="color: #27ae60; font-weight: 600;">
+                                    ${attraction.cost > 0 ? `입장료: €${attraction.cost}` : '무료'}
+                                </p>
+                                <small style="color: #7f8c8d;">Day ${day} - Stop ${index + 1}</small>
+                            </div>
+                        `);
+                    
+                    markers.push(marker);
+                });
+                
+                // 첫 번째 관광지로 지도 중심 이동
+                if (attractions[day].length > 0) {
+                    map.setView(attractions[day][0].coords, 14);
+                }
+            }
+        }
+
+        // 특정 위치로 지도 이동 및 마커 하이라이트
+        function showLocationOnMap(coords, name, cost = 0) {
+            // 좌표를 배열로 변환
+            const location = typeof coords === 'string' ? JSON.parse(coords) : coords;
+            
+            // 지도 중심을 해당 위치로 이동
+            map.setView(location, 16);
+            
+            // 임시 마커 생성 (빨간색으로 강조)
+            const highlightMarker = L.marker(location, {
+                icon: L.divIcon({
+                    className: 'custom-marker',
+                    html: '📍',
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 40]
+                })
+            }).addTo(map);
+            
+            // 팝업 표시
+            highlightMarker.bindPopup(`
+                <div style="text-align: center; padding: 15px;">
+                    <h4 style="margin-bottom: 10px; color: #e74c3c;">${name}</h4>
+                    <p style="color: #27ae60; font-weight: 600; font-size: 16px;">
+                        ${cost > 0 ? `입장료: €${cost}` : '무료 관람'}
+                    </p>
+                    <small style="color: #7f8c8d;">클릭하여 선택된 위치</small>
+                </div>
+            `).openPopup();
+            
+            // 선택된 장소 정보 업데이트
+            document.getElementById('selected-location').textContent = name;
+            document.getElementById('location-cost').textContent = cost > 0 ? `€${cost}` : '무료';
+            
+            // 3초 후 하이라이트 마커 제거
+            setTimeout(() => {
+                map.removeLayer(highlightMarker);
+            }, 5000);
+        }
+
+        // 탭 전환 기능
+        function switchDay(day) {
+            // 모든 탭에서 active 클래스 제거
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.day-content').forEach(content => content.classList.remove('active'));
+            
+            // 선택된 탭과 컨텐츠에 active 클래스 추가
+            document.querySelector(`[data-day="${day}"]`).classList.add('active');
+            document.getElementById(`day-${day}`).classList.add('active');
+            
+            // 해당 일차의 마커들을 지도에 표시
+            showDayMarkers(day);
+        }
+
+        // 지출 추가 기능
+        function addExpense() {
+            const name = document.getElementById('expense-name').value;
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            const category = document.getElementById('expense-category').value;
+            
+            if (!name || !amount || amount <= 0) {
+                alert('지출 내용과 올바른 금액을 입력해주세요.');
+                return;
+            }
+            
+            // 지출 객체 생성
+            const expense = {
+                id: Date.now(),
+                name: name,
+                amount: amount,
+                category: category,
+                date: new Date().toLocaleDateString()
+            };
+            
+            expenses.push(expense);
+            updateExpenseList();
+            updateBudgetDisplay();
+            
+            // 입력 필드 초기화
+            document.getElementById('expense-name').value = '';
+            document.getElementById('expense-amount').value = '';
+        }
+
+        // 지출 목록 업데이트
+        function updateExpenseList() {
+            const expenseList = document.getElementById('expense-list');
+            expenseList.innerHTML = '';
+            
+            expenses.forEach(expense => {
+                const expenseItem = document.createElement('div');
+                expenseItem.className = 'expense-item';
+                expenseItem.innerHTML = `
+                    <div>
+                        <strong>${expense.name}</strong>
+                        <small style="color: #7f8c8d; display: block;">${expense.category} - ${expense.date}</small>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="color: #e74c3c; font-weight: 600;">€${expense.amount}</span>
+                        <button onclick="removeExpense(${expense.id})" style="background: #e74c3c; color: white; border: none; border-radius: 5px; padding: 5px 8px; cursor: pointer; font-size: 12px;">삭제</button>
+                    </div>
+                `;
+                expenseList.appendChild(expenseItem);
+            });
+        }
+
+        // 지출 삭제
+        function removeExpense(id) {
+            expenses = expenses.filter(expense => expense.id !== id);
+            updateExpenseList();
+            updateBudgetDisplay();
+        }
+
+        // 예산 표시 업데이트
+        function updateBudgetDisplay() {
+            const spentAmount = expenses.reduce((total, expense) => total + expense.amount, 0);
+            const remainingBudget = totalBudget - spentAmount;
+            const progressPercent = (spentAmount / totalBudget) * 100;
+            
+            document.getElementById('spent-amount').textContent = spentAmount.toFixed(0);
+            document.getElementById('remaining-budget').textContent = remainingBudget.toFixed(0);
+            document.getElementById('budget-progress').style.width = Math.min(progressPercent, 100) + '%';
+            
+            // 예산 초과 시 빨간색으로 표시
+            if (remainingBudget < 0) {
+                document.getElementById('remaining-budget').parentElement.style.background = 'linear-gradient(135deg, #e74c3c, #c0392b)';
+            } else {
+                document.getElementById('remaining-budget').parentElement.style.background = 'linear-gradient(135deg, #667eea, #764ba2)';
+            }
+        }
+
+        // 페이지 로드 시 초기화
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            
+            // 탭 클릭 이벤트
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const day = parseInt(this.dataset.day);
+                    switchDay(day);
+                });
+            });
+            
+            // 일정 아이템 클릭 이벤트
+            document.querySelectorAll('.itinerary-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const location = this.dataset.location;
+                    const name = this.dataset.name;
+                    const costText = this.querySelector('.cost').textContent;
+                    const cost = costText.includes('€') ? parseInt(costText.match(/€(\d+)/)?.[1] || 0) : 0;
+                    
+                    if (location && name) {
+                        showLocationOnMap(location, name, cost);
+                        
+                        // 클릭된 아이템 강조
+                        document.querySelectorAll('.itinerary-item').forEach(i => i.style.transform = '');
+                        this.style.transform = 'translateX(10px)';
+                        this.style.boxShadow = '0 15px 40px rgba(231, 76, 60, 0.2)';
+                        
+                        setTimeout(() => {
+                            this.style.transform = '';
+                            this.style.boxShadow = '';
+                        }, 2000);
+                    }
+                });
+            });
+            
+            // 엔터키로 지출 추가
+            document.getElementById('expense-amount').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addExpense();
+                }
+            });
+        });
